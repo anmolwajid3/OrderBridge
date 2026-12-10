@@ -1,0 +1,27 @@
+# Real customer data — NEVER commit
+private_data/*
+!private_data/README.md
+data/
+eval/results/
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Real order files anywhere except the synthetic test fixtures
+*.pdf
+*.PDF
+*.xlsx
+*.xls
+!tests/fixtures/**/*.pdf
+!tests/fixtures/*.xlsx
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+*.egg-info/
+.coverage

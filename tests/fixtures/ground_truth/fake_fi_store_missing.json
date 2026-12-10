@@ -1,0 +1,20 @@
+{
+  "pdf": "fake_fi_store_missing.pdf",
+  "expected": {
+    "order_number": "2009990104",
+    "your_reference": "2009990104",
+    "order_date": "06.03.2026",
+    "store_code": "FI9999",
+    "supplier_name": "Esimerkki Huolto Oy",
+    "contact_name": "Liisa Kokeilu",
+    "lin": "1009990104",
+    "serial_number": "PA-1",
+    "item_number": "150000090104",
+    "remark": "arkku ei kylmene.",
+    "customer_subscriber_id": null,
+    "customer_payer_id": null
+  },
+  "expected_status": "review",
+  "expected_reason": "store_not_found",
+  "notes": "Synthetic test data."
+}

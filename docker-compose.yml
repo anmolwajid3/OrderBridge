@@ -1,0 +1,14 @@
+services:
+  orderbridge:
+    build: .
+    ports:
+      - "8000:8000"
+    env_file: .env
+    environment:
+      DATA_DIR: /app/data
+    volumes:
+      - ./data:/app/data
+      - ./private_data:/app/private_data:ro
+    extra_hosts:
+      - "host.docker.internal:host-gateway"   # lets the container reach Ollama on your machine
+    restart: unless-stopped

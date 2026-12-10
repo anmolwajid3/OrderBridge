@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% from "_macros.html" import status_pill %}
+{% block title %}{{ t('nav.summary') }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>{{ t('summary.title') }}</h1>
+    <p class="muted">{{ t('summary.window', start=fmt_dt(window_start), end=fmt_dt(window_end), cutoff=cutoff) }}</p>
+  </div>
+  <div class="daynav no-print">
+    <a class="btn" href="/summary?day={{ prev_day }}">←</a>
+    <form method="get" action="/summary" class="inline"><input type="date" name="day" value="{{ day }}" onchange="this.form.submit()"></form>
+    <a class="btn" href="/summary?day={{ next_day }}">→</a>
+  </div>
+</div>
+
+<div class="stats">
+  <div class="stat"><span class="stat-n">{{ orders|length }}</span><span class="stat-l">{{ t('summary.total') }}</span></div>
+  <div class="stat stat-review"><span class="stat-n">{{ counts.review }}</span><span class="stat-l">{{ t('status.review') }}</span></div>
+  <div class="stat stat-ready"><span class="stat-n">{{ counts.ready }}</span><span class="stat-l">{{ t('status.ready') }}</span></div>
+  <div class="stat stat-entered"><span class="stat-n">{{ counts.entered }}</span><span class="stat-l">{{ t('status.entered') }}</span></div>
+</div>
+
+{% set open_count = counts.review + counts.ready + counts.processing + counts.failed %}
+{% if orders %}
+<p class="summary-line {{ 'ok' if open_count == 0 }}">
+  {% if open_count == 0 %}✓ {{ t('summary.all_entered') }}{% else %}{{ t('summary.open_left', n=open_count) }}{% endif %}
+</p>
+<div class="table-wrap">
+<table class="orders">
+  <thead><tr><th>{{ t('col.status') }}</th><th>{{ t('col.order_number') }}</th><th>{{ t('col.store') }}</th><th>{{ t('col.supplier') }}</th><th>{{ t('col.received') }}</th><th>{{ t('col.note') }}</th></tr></thead>
+  <tbody>
+  {% for o in orders %}
+  <tr class="row-link" data-href="/orders/{{ o.id }}">
+    <td>{{ status_pill(o.status, t) }}</td>
+    <td><a href="/orders/{{ o.id }}" class="strong">{{ o.order_number or o.filename }}</a></td>
+    <td>{{ o.store_name or o.store_code or '—' }}</td>
+    <td>{{ o.supplier or '—' }}</td>
+    <td class="nowrap muted">{{ fmt_dt(o.uploaded_at) }}</td>
+    <td class="small">{% if o.status in ('review','failed') %}{% for r in o.review_reasons %}{{ reason_text(r) }}{% if not loop.last %}; {% endif %}{% endfor %}{% endif %}</td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+<div class="export-bar no-print">
+  <a class="btn" href="/export?fmt=csv&day={{ day }}&window=cutoff">{{ t('orders.export_csv') }}</a>
+  <a class="btn" href="/export?fmt=json&day={{ day }}&window=cutoff">{{ t('orders.export_json') }}</a>
+  <button class="btn" type="button" onclick="window.print()">{{ t('summary.print') }}</button>
+</div>
+{% else %}
+<div class="empty"><p class="empty-title">{{ t('summary.none') }}</p></div>
+{% endif %}
+{% endblock %}

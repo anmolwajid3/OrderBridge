@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}{{ t('nav.users') }}{% endblock %}
+{% block content %}
+<div class="page-head"><h1>{{ t('nav.users') }}</h1></div>
+
+<div class="table-wrap card">
+<table class="mini">
+  <tr><th>{{ t('login.username') }}</th><th>{{ t('users.name') }}</th><th>{{ t('users.role') }}</th><th>{{ t('users.last_login') }}</th><th></th></tr>
+  {% for u in users %}
+  <tr class="{{ 'muted' if not u.is_active }}">
+    <td class="strong">{{ u.username }}</td>
+    <td>{{ u.display_name }}</td>
+    <td>{{ t('users.admin') if u.is_admin else t('users.user') }}{% if not u.is_active %} · {{ t('users.inactive') }}{% endif %}</td>
+    <td class="muted">{{ fmt_dt(u.last_login_at) or '—' }}</td>
+    <td class="right">
+      <details class="user-actions">
+        <summary class="btn btn-small">{{ t('users.manage') }}</summary>
+        <div class="popover">
+          <form method="post" action="/users/{{ u.id }}/update" class="stack">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <input type="hidden" name="action" value="reset_password">
+            <label>{{ t('users.new_password') }}<input type="password" name="password" minlength="10" required autocomplete="new-password"></label>
+            <button class="btn btn-small" type="submit">{{ t('users.reset_password') }}</button>
+          </form>
+          {% if u.id != user.id %}
+          <form method="post" action="/users/{{ u.id }}/update" class="inline">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <button class="btn btn-small" name="action" value="{{ 'deactivate' if u.is_active else 'activate' }}">{{ t('users.deactivate') if u.is_active else t('users.activate') }}</button>
+            <button class="btn btn-small" name="action" value="{{ 'remove_admin' if u.is_admin else 'make_admin' }}">{{ t('users.remove_admin') if u.is_admin else t('users.make_admin') }}</button>
+          </form>
+          {% endif %}
+        </div>
+      </details>
+    </td>
+  </tr>
+  {% endfor %}
+</table>
+</div>
+
+<section class="card">
+  <h2 class="card-title">{{ t('users.add') }}</h2>
+  <form method="post" action="/users" class="grid-2">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <label>{{ t('login.username') }}<input name="username" required autocomplete="off"></label>
+    <label>{{ t('users.name') }}<input name="display_name"></label>
+    <label>{{ t('login.password') }}<input name="password" type="password" minlength="10" required autocomplete="new-password"></label>
+    <label class="check align-end"><input type="checkbox" name="is_admin"> {{ t('users.admin') }}</label>
+    <p class="hint">{{ t('hint.password') }}</p>
+    <div><button class="btn btn-primary" type="submit">{{ t('users.create') }}</button></div>
+  </form>
+</section>
+{% endblock %}

@@ -1,0 +1,9 @@
+# Install once:  pip install pre-commit && pre-commit install
+repos:
+  - repo: local
+    hooks:
+      - id: no-private-data
+        name: Block real customer data and secrets
+        entry: python scripts/check_private_data.py
+        language: system
+        pass_filenames: true

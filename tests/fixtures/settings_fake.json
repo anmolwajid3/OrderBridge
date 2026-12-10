@@ -1,0 +1,13 @@
+{
+  "own_company_names": [
+    "Esimerkki Huolto"
+  ],
+  "payer_rules": [
+    {
+      "match": "HSM",
+      "payer_id": 90001,
+      "payer_name": "HSM GmbH + Co. KG"
+    }
+  ],
+  "store_code_alt_prefix": "FIL"
+}

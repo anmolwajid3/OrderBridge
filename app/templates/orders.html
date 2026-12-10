@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% from "_macros.html" import status_pill %}
+{% block title %}{{ t('nav.orders') }}{% endblock %}
+{% block content %}
+<section class="upload-card" id="upload">
+  <form id="upload-form" method="post" action="/orders/upload" enctype="multipart/form-data">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <label class="dropzone" id="dropzone">
+      <input type="file" name="files" id="file-input" accept="application/pdf,.pdf" multiple>
+      <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4"/><path d="m7 9 5-5 5 5"/><path d="M20 16v3a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-3"/></svg>
+      <span class="dz-title">{{ t('upload.title') }}</span>
+      <span class="dz-hint">{{ t('upload.hint', mb=max_upload_mb) }}</span>
+    </label>
+    <noscript><button class="btn btn-primary" type="submit">{{ t('upload.submit') }}</button></noscript>
+  </form>
+  <div id="upload-status" class="upload-status" hidden></div>
+</section>
+
+<section class="toolbar">
+  <div class="tabs">
+    <a href="/orders" class="{{ 'active' if not status }}">{{ t('filter.all') }}</a>
+    <a href="/orders?status=review" class="{{ 'active' if status == 'review' }}">{{ t('status.review') }} <span class="count">{{ counts.review }}</span></a>
+    <a href="/orders?status=ready" class="{{ 'active' if status == 'ready' }}">{{ t('status.ready') }} <span class="count">{{ counts.ready }}</span></a>
+    <a href="/orders?status=entered" class="{{ 'active' if status == 'entered' }}">{{ t('status.entered') }} <span class="count">{{ counts.entered }}</span></a>
+    {% if counts.failed %}<a href="/orders?status=failed" class="{{ 'active' if status == 'failed' }}">{{ t('status.failed') }} <span class="count">{{ counts.failed }}</span></a>{% endif %}
+  </div>
+  <form class="search" method="get" action="/orders">
+    {% if status %}<input type="hidden" name="status" value="{{ status }}">{% endif %}
+    <input type="date" name="day" value="{{ day }}" aria-label="{{ t('filter.day') }}" onchange="this.form.submit()">
+    <input type="search" name="q" value="{{ q }}" placeholder="{{ t('filter.search') }}">
+    <button class="btn" type="submit">{{ t('filter.apply') }}</button>
+    {% if q or day %}<a class="btn btn-ghost" href="/orders{{ '?status=' ~ status if status }}">{{ t('filter.clear') }}</a>{% endif %}
+  </form>
+</section>
+
+{% if not groups %}
+<div class="empty">
+  <p class="empty-title">{{ t('orders.empty_title') }}</p>
+  <p class="muted">{{ t('orders.empty_text') }}</p>
+</div>
+{% endif %}
+
+{% for day_label, items in groups.items() %}
+<section class="day-group">
+  <div class="day-head">
+    <h2>{{ day_label }}</h2>
+    <span class="muted">{{ t('orders.count', n=items|length) }}</span>
+  </div>
+  <div class="table-wrap">
+  <table class="orders">
+    <thead>
+      <tr>
+        <th>{{ t('col.status') }}</th>
+        <th>{{ t('col.order_number') }}</th>
+        <th>{{ t('col.store') }}</th>
+        <th>{{ t('col.supplier') }}</th>
+        <th>{{ t('col.received') }}</th>
+        <th class="right">{{ t('col.actions') }}</th>
+      </tr>
+    </thead>
+    <tbody>
+    {% for o in items %}
+      <tr data-order-id="{{ o.id }}" data-status="{{ o.status }}" class="row-link" data-href="/orders/{{ o.id }}">
+        <td>
+          {{ status_pill(o.status, t) }}
+          {% if o.status == 'review' and o.review_reasons %}<div class="reason-short">{{ reason_text(o.review_reasons[0]) }}{% if o.review_reasons|length > 1 %} <span class="muted">+{{ o.review_reasons|length - 1 }}</span>{% endif %}</div>{% endif %}
+        </td>
+        <td><a href="/orders/{{ o.id }}" class="strong">{{ o.order_number or o.filename }}</a></td>
+        <td>{% if o.store_code %}<span class="code">{{ o.store_code }}</span> {{ o.store_name|replace(o.store_code, '')|trim }}{% else %}<span class="muted">—</span>{% endif %}</td>
+        <td>{{ o.supplier or '—' }}</td>
+        <td class="muted nowrap">{{ fmt_dt(o.uploaded_at, false) }}</td>
+        <td class="right nowrap">
+          {% if o.status in ('ready', 'review', 'entered') %}
+          <a class="btn btn-small" href="/orders/{{ o.id }}/json" title="JSON">JSON</a>
+          <a class="btn btn-small" href="/orders/{{ o.id }}/csv" title="CSV">CSV</a>
+          {% endif %}
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+{% endfor %}
+
+{% if groups %}
+<div class="export-bar">
+  <span class="muted">{{ t('orders.export_hint') }}</span>
+  <a class="btn" href="/export?fmt=csv{{ '&status=' ~ status if status in ('ready','review','entered') }}{{ '&day=' ~ day if day }}">{{ t('orders.export_csv') }}</a>
+  <a class="btn" href="/export?fmt=json{{ '&status=' ~ status if status in ('ready','review','entered') }}{{ '&day=' ~ day if day }}">{{ t('orders.export_json') }}</a>
+</div>
+{% endif %}
+{% endblock %}
+{% block scripts %}
+<script>window.PROCESSING_IDS = {{ processing_ids|tojson }};</script>
+{% endblock %}

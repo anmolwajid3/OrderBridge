@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="{{ lang }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="{{ csrf_token }}">
+  <title>{% block title %}{{ app_name }}{% endblock %} · {{ app_name }}</title>
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body class="{% block body_class %}{% endblock %}">
+{% if user %}
+<header class="topbar">
+  <a class="brand" href="/orders">
+    <img src="/static/favicon.svg" alt="" width="22" height="22"><span>{{ app_name }}</span>
+  </a>
+  <nav class="mainnav">
+    <a href="/orders" class="{{ 'active' if path.startswith('/orders') }}">{{ t('nav.orders') }}</a>
+    <a href="/summary" class="{{ 'active' if path.startswith('/summary') }}">{{ t('nav.summary') }}</a>
+    {% if user.is_admin %}
+    <a href="/settings" class="{{ 'active' if path.startswith('/settings') }}">{{ t('nav.settings') }}</a>
+    <a href="/users" class="{{ 'active' if path.startswith('/users') }}">{{ t('nav.users') }}</a>
+    <a href="/audit" class="{{ 'active' if path.startswith('/audit') }}">{{ t('nav.audit') }}</a>
+    {% endif %}
+  </nav>
+  <div class="topbar-right">
+    <div class="langswitch" role="group" aria-label="{{ t('nav.language') }}">
+      {% for code, name in languages.items() %}
+      <a href="/lang/{{ code }}" class="{{ 'active' if lang == code }}" title="{{ name }}">{{ code|upper }}</a>
+      {% endfor %}
+    </div>
+    <a href="/account" class="userlink" title="{{ t('nav.account') }}">{{ user.display_name or user.username }}</a>
+    <form method="post" action="/logout" class="inline">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <button class="linkbtn" type="submit">{{ t('nav.logout') }}</button>
+    </form>
+  </div>
+</header>
+{% endif %}
+<main class="{% block main_class %}container{% endblock %}">
+  {% if flashes %}
+  <div class="flashes">
+    {% for f in flashes %}
+    <div class="flash {{ 'flash-error' if f.key.startswith('error.') else 'flash-ok' }}">{{ t(f.key, **f.params) }}</div>
+    {% endfor %}
+  </div>
+  {% endif %}
+  {% block content %}{% endblock %}
+</main>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<script>window.I18N = {copied: {{ t('ui.copied')|tojson }}, uploading: {{ t('ui.uploading')|tojson }}, uploadFailed: {{ t('ui.upload_failed')|tojson }}, confirmDelete: {{ t('ui.confirm_delete')|tojson }}};</script>
+<script src="/static/app.js" defer></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

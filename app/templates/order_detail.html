@@ -1,0 +1,202 @@
+{% extends "base.html" %}
+{% from "_macros.html" import status_pill, copy_btn %}
+{% block title %}{{ order.order_number or order.filename }}{% endblock %}
+{% block main_class %}container container-wide{% endblock %}
+{% block content %}
+<div class="detail-head">
+  <div>
+    <a href="/orders" class="back">← {{ t('detail.back') }}</a>
+    <h1>{{ order.order_number or order.filename }} {{ status_pill(order.status, t) }}
+      {% if order.edited %}<span class="pill pill-muted">{{ t('detail.edited') }}</span>{% endif %}</h1>
+    <p class="muted small">
+      {{ order.filename }} · {{ t('detail.uploaded') }} {{ fmt_dt(order.uploaded_at) }}
+      {% if order.document_language %} · {{ t('lang.' ~ order.document_language) }}{% endif %}
+      {% if order.entered_at %} · {{ t('detail.entered_at') }} {{ fmt_dt(order.entered_at) }}{% endif %}
+    </p>
+  </div>
+  <div class="detail-actions">
+    {% if order.status in ('ready', 'review', 'entered') %}
+    <a class="btn" href="/orders/{{ order.id }}/json">{{ t('detail.download_json') }}</a>
+    <a class="btn" href="/orders/{{ order.id }}/csv">{{ t('detail.download_csv') }}</a>
+    {% endif %}
+    <a class="btn" href="/orders/{{ order.id }}/pdf" target="_blank" rel="noopener">{{ t('detail.open_pdf') }}</a>
+    {% if order.status in ('ready', 'review') %}
+    <form method="post" action="/orders/{{ order.id }}/entered" class="inline">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <button class="btn btn-primary" type="submit">✓ {{ t('detail.mark_entered') }}</button>
+    </form>
+    {% elif order.status == 'entered' %}
+    <form method="post" action="/orders/{{ order.id }}/entered" class="inline">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <input type="hidden" name="undo" value="1">
+      <button class="btn" type="submit">{{ t('detail.undo_entered') }}</button>
+    </form>
+    {% endif %}
+  </div>
+</div>
+
+{% if order.status == 'processing' %}
+<div class="processing-box" data-poll-order="{{ order.id }}">
+  <span class="spinner" aria-hidden="true"></span> {{ t('detail.processing') }}
+</div>
+{% else %}
+
+{% if order.review_reasons %}
+<div class="reasons {{ 'reasons-failed' if order.status == 'failed' }}">
+  <strong>{{ t('detail.check_these') }}</strong>
+  <ul>{% for r in order.review_reasons %}<li>{{ reason_text(r) }}</li>{% endfor %}</ul>
+  {% if order.checked_by %}<p class="small">{{ t('detail.checked_by', name=names.get(order.checked_by, '?')) }}</p>{% endif %}
+</div>
+{% endif %}
+
+{% if placeholders and order.status != 'failed' %}
+<div class="note">{{ t('detail.placeholder_note') }}{% if user.is_admin %} <a href="/settings">{{ t('nav.settings') }} →</a>{% endif %}</div>
+{% endif %}
+
+<div class="detail-grid">
+  <section class="pdf-pane" aria-label="PDF">
+    {% for n in range(1, page_count + 1) %}
+    <img src="/orders/{{ order.id }}/page/{{ n }}.png" alt="{{ t('detail.page', n=n) }}" loading="lazy">
+    {% else %}
+    <p class="muted pad">{{ t('detail.no_preview') }}</p>
+    {% endfor %}
+  </section>
+
+  <section class="fields-pane">
+    <form method="post" action="/orders/{{ order.id }}/save" class="card erp-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <h2 class="card-title">{{ t('detail.erp_fields') }}</h2>
+      <p class="muted small">{{ t('detail.erp_hint') }}</p>
+
+      <div class="field">
+        <div class="field-label"><label for="f-sub">{{ t('erp.CustomerSubscriberId') }}</label>{{ copy_btn(t, target='f-sub') }}</div>
+        <input id="f-sub" name="CustomerSubscriberId" value="{{ out.CustomerSubscriberId if out.CustomerSubscriberId is not none else '' }}" list="customer-list" inputmode="numeric">
+        <div class="field-help">{% if customer %}{{ customer.name }} · {{ customer.address }} {{ customer.postal_code }} {{ customer.city }}{% else %}<span class="warn-text">{{ t('detail.no_customer') }}</span>{% endif %}</div>
+      </div>
+
+      <div class="field">
+        <div class="field-label"><label for="f-payer">{{ t('erp.CustomerPayerId') }}</label>{{ copy_btn(t, target='f-payer') }}</div>
+        <input id="f-payer" name="CustomerPayerId" value="{{ out.CustomerPayerId if out.CustomerPayerId is not none else '' }}" inputmode="numeric" placeholder="{{ t('detail.payer_default') }}">
+        <div class="field-help">{% if out.CustomerPayerId %}{{ t('detail.payer_special', supplier=order.supplier) }}{% else %}{{ t('detail.payer_default_help') }}{% endif %}</div>
+      </div>
+
+      <div class="field">
+        <div class="field-label"><label for="f-title">{{ t('erp.Title') }}</label>{{ copy_btn(t, target='f-title') }}</div>
+        <input id="f-title" name="Title" value="{{ out.Title or '' }}" maxlength="200">
+      </div>
+
+      <div class="field">
+        <div class="field-label"><label for="f-desc">{{ t('erp.Description') }}</label>{{ copy_btn(t, target='f-desc') }}</div>
+        <textarea id="f-desc" name="Description" rows="4">{{ out.Description or '' }}</textarea>
+      </div>
+
+      <div class="field">
+        <div class="field-label"><label for="f-ref">{{ t('erp.YourReference') }}</label>{{ copy_btn(t, target='f-ref') }}</div>
+        <input id="f-ref" name="YourReference" value="{{ out.YourReference or '' }}">
+      </div>
+
+      <div class="field">
+        <div class="field-label"><label for="f-add">{{ t('erp.AdditionalInformation') }}</label>{{ copy_btn(t, target='f-add') }}</div>
+        <textarea id="f-add" name="AdditionalInformation" rows="8">{{ out.AdditionalInformation or '' }}</textarea>
+        <div class="field-help">{{ t('detail.device_help') }}</div>
+      </div>
+
+      {% set cp = (out.ContactPersons or [{}])[0] %}
+      <fieldset class="field-group">
+        <legend>{{ t('erp.ContactPersons') }}</legend>
+        <div class="grid-3">
+          <div class="field">
+            <div class="field-label"><label for="f-cn">{{ t('erp.contact_name') }}</label>{{ copy_btn(t, target='f-cn') }}</div>
+            <input id="f-cn" name="contact_name" value="{{ cp.Name or '' }}">
+          </div>
+          <div class="field">
+            <div class="field-label"><label for="f-cp">{{ t('erp.contact_phone') }}</label>{{ copy_btn(t, target='f-cp') }}</div>
+            <input id="f-cp" name="contact_phone" value="{{ cp.PhoneNumber or '' }}">
+          </div>
+          <div class="field">
+            <div class="field-label"><label for="f-ce">{{ t('erp.contact_email') }}</label>{{ copy_btn(t, target='f-ce') }}</div>
+            <input id="f-ce" name="contact_email" value="{{ cp.Email or '' }}">
+          </div>
+        </div>
+      </fieldset>
+
+      <div class="fixed-values small muted">
+        {{ t('erp.CompanyId') }}: <b>{{ out.CompanyId if out.CompanyId is not none else '—' }}</b> ·
+        {{ t('erp.TypeId') }}: <b>{{ out.TypeId if out.TypeId is not none else '—' }}</b> ·
+        {{ t('erp.SalesPersonId') }}: <b>{{ out.SalesPersonId if out.SalesPersonId is not none else '—' }}</b>
+      </div>
+
+      <div class="form-actions">
+        <button class="btn" type="submit" name="action" value="save">{{ t('detail.save') }}</button>
+        {% if order.status in ('review', 'failed') %}
+        <button class="btn btn-primary" type="submit" name="action" value="save_checked">{{ t('detail.save_checked') }}</button>
+        {% endif %}
+      </div>
+      <datalist id="customer-list">
+        {% for c in customers %}<option value="{{ c.erp_id }}">{{ c.name }}</option>{% endfor %}
+      </datalist>
+    </form>
+
+    <details class="card" {{ 'open' if order.status in ('review', 'failed') }}>
+      <summary class="card-title">{{ t('detail.extracted') }}</summary>
+      <p class="muted small">{{ t('detail.extracted_hint') }}</p>
+      {% if order.disagreements %}
+      <div class="disagree">
+        <strong>{{ t('detail.disagreements') }}</strong>
+        <table class="mini">
+          <tr><th>{{ t('col.field') }}</th><th>{{ t('source.rules') }}</th><th>{{ t('source.ai') }}</th></tr>
+          {% for d in order.disagreements %}<tr><td>{{ t('field.' ~ d.field) }}</td><td>{{ d.rules }}</td><td>{{ d.ai }}</td></tr>{% endfor %}
+        </table>
+      </div>
+      {% endif %}
+      <table class="extracted">
+        {% for name in display_fields %}
+        <tr>
+          <th>{{ t('field.' ~ name) }}</th>
+          <td>
+            <div class="val">{{ order.fields[name] }} {{ copy_btn(t, text=order.fields[name]) }}</div>
+            {% if order.evidence.get(name) and order.evidence[name] != order.fields[name] %}<div class="evidence">{{ t('detail.from_pdf') }}: “{{ order.evidence[name] }}”</div>{% endif %}
+          </td>
+          <td class="right">{% if sources.get(name) %}<span class="src src-{{ sources[name] }}">{{ t('source.' ~ sources[name]) }}</span>{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </table>
+      <p class="small muted">
+        {% if ai_meta.model %}{{ t('detail.ai_used', model=ai_meta.model, method=ai_meta.method, variant=ai_meta.prompt_variant) }}
+          {% if ai_meta.cost_usd is not none %} · ${{ '%.4f'|format(ai_meta.cost_usd) }}{% endif %}
+        {% else %}{{ t('detail.ai_not_used') }}{% endif %}
+        · {{ t('detail.duration', ms=order.processing_ms) }}
+      </p>
+    </details>
+
+    <details class="card">
+      <summary class="card-title">{{ t('detail.json_preview') }}</summary>
+      <div class="json-head">{{ copy_btn(t, target='json-preview') }}</div>
+      <pre id="json-preview" class="json">{{ clean }}</pre>
+    </details>
+
+    <details class="card">
+      <summary class="card-title">{{ t('detail.history') }}</summary>
+      <ul class="history">
+        {% for h in history %}
+        <li><span class="muted">{{ fmt_dt(h.created_at) }}</span> {{ h.username or t('detail.system') }} — {{ t('audit.' ~ h.action) }}
+          {% if h.action == 'edited' %}<span class="muted">({{ h.details.changes.keys()|map('string')|join(', ') }})</span>{% endif %}</li>
+        {% endfor %}
+      </ul>
+      <div class="danger-zone">
+        <form method="post" action="/orders/{{ order.id }}/reprocess" class="inline">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <button class="btn btn-small" type="submit">{{ t('detail.reprocess') }}</button>
+        </form>
+        {% if user.is_admin %}
+        <form method="post" action="/orders/{{ order.id }}/delete" class="inline" data-confirm>
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <button class="btn btn-small btn-danger" type="submit">{{ t('detail.delete') }}</button>
+        </form>
+        {% endif %}
+      </div>
+    </details>
+  </section>
+</div>
+{% endif %}
+{% endblock %}

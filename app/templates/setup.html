@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}{{ t('setup.title') }}{% endblock %}
+{% block main_class %}auth-wrap{% endblock %}
+{% block content %}
+<div class="auth-card">
+  <div class="auth-brand"><img src="/static/favicon.svg" alt="" width="34" height="34"><span>{{ app_name }}</span></div>
+  <h1 class="h2">{{ t('setup.title') }}</h1>
+  <p class="muted">{{ t('setup.intro') }}</p>
+  {% if error %}<div class="flash flash-error">{{ t(error) }}</div>{% endif %}
+  <form method="post" action="/setup" class="stack">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <label>{{ t('setup.workspace') }}<input name="workspace_name" value="{{ workspace_name or '' }}" placeholder="{{ t('setup.workspace_hint') }}"></label>
+    <label>{{ t('login.username') }}<input name="username" value="{{ username or '' }}" required autocomplete="username"></label>
+    <label>{{ t('login.password') }}<input name="password" type="password" required autocomplete="new-password" minlength="10"></label>
+    <label>{{ t('setup.password2') }}<input name="password2" type="password" required autocomplete="new-password" minlength="10"></label>
+    <p class="hint">{{ t('hint.password') }}</p>
+    <button class="btn btn-primary btn-block" type="submit">{{ t('setup.submit') }}</button>
+  </form>
+  <div class="auth-lang">
+    {% for code, name in languages.items() %}<a href="/lang/{{ code }}" class="{{ 'active' if lang == code }}">{{ name }}</a>{% endfor %}
+  </div>
+</div>
+{% endblock %}

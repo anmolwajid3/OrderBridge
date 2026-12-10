@@ -1,0 +1,20 @@
+{
+  "pdf": "fake_fi_service.pdf",
+  "expected": {
+    "order_number": "2009990102",
+    "your_reference": "2009990102",
+    "order_date": "04.03.2026",
+    "store_code": "FI9002",
+    "supplier_name": "Esimerkki Huolto Oy",
+    "contact_name": "Maija Esimerkki",
+    "lin": "1009990102",
+    "serial_number": "171-000000-10-002",
+    "item_number": "150000090102",
+    "remark": "kassahihnan jakajan stoppari irti. teippi ei pidä.",
+    "customer_subscriber_id": 91002,
+    "customer_payer_id": null
+  },
+  "expected_status": "ready",
+  "expected_reason": null,
+  "notes": "Synthetic test data."
+}

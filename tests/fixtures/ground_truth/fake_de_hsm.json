@@ -1,0 +1,20 @@
+{
+  "pdf": "fake_de_hsm.pdf",
+  "expected": {
+    "order_number": "2009990101",
+    "your_reference": "2009990101",
+    "order_date": "03.03.2026",
+    "store_code": "FI9001",
+    "supplier_name": "HSM GmbH + Co. KG",
+    "contact_name": "Testi Henkilö",
+    "lin": "1009990101",
+    "serial_number": "990101",
+    "item_number": "150000090101",
+    "remark": "Paalain ei käynnisty. Näytöllä virhe 12. Korjaus pian.",
+    "customer_subscriber_id": 91001,
+    "customer_payer_id": 90001
+  },
+  "expected_status": "ready",
+  "expected_reason": null,
+  "notes": "Synthetic test data."
+}

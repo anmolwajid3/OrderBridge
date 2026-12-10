@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}{{ code }}{% endblock %}
+{% block content %}
+<div class="empty">
+  <p class="empty-title">{{ t('error.page_' ~ code) if code in (403, 404) else t('error.page_generic') }}</p>
+  <p class="muted">{{ code }}</p>
+  <p><a class="btn" href="/orders">{{ t('detail.back') }}</a></p>
+</div>
+{% endblock %}

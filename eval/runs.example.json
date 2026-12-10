@@ -1,0 +1,5 @@
+[
+  {"name": "cloud-small|text|v2", "provider": "openrouter", "model": "openai/gpt-4o-mini", "method": "text", "prompt": "v2"},
+  {"name": "cloud-small|layout|v3", "provider": "openrouter", "model": "openai/gpt-4o-mini", "method": "layout", "prompt": "v3"},
+  {"name": "local-qwen7b|text|v2", "provider": "local", "model": "qwen2.5:7b", "method": "text", "prompt": "v2"}
+]

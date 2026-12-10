@@ -1,0 +1,20 @@
+{
+  "pdf": "fake_fi_unknown_supplier.pdf",
+  "expected": {
+    "order_number": "2009990103",
+    "your_reference": "2009990103",
+    "order_date": "05.03.2026",
+    "store_code": "FI9003",
+    "supplier_name": "Tuntematon Yritys Oy",
+    "contact_name": "Pekka Testaaja",
+    "lin": "1009990103",
+    "serial_number": "",
+    "item_number": "150000090103",
+    "remark": "portti ei sulkeudu.",
+    "customer_subscriber_id": 91003,
+    "customer_payer_id": null
+  },
+  "expected_status": "review",
+  "expected_reason": "unknown_supplier",
+  "notes": "Synthetic test data."
+}

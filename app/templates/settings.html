@@ -1,0 +1,152 @@
+{% extends "base.html" %}
+{% block title %}{{ t('nav.settings') }}{% endblock %}
+{% block content %}
+<div class="page-head"><h1>{{ t('nav.settings') }}</h1></div>
+
+<div class="settings-layout">
+<nav class="settings-nav">
+  <a href="#erp">{{ t('settings.erp') }}</a>
+  <a href="#payer">{{ t('settings.payer') }}</a>
+  <a href="#customers">{{ t('settings.customers') }}</a>
+  <a href="#templates">{{ t('settings.templates') }}</a>
+  <a href="#ai">{{ t('settings.ai') }}</a>
+  <a href="#other">{{ t('settings.other') }}</a>
+  <a href="#backup">{{ t('settings.backup') }}</a>
+</nav>
+
+<div class="settings-body">
+<form method="post" action="/settings" id="settings-form">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+  <section class="card" id="erp">
+    <h2 class="card-title">{{ t('settings.erp') }}</h2>
+    <p class="muted small">{{ t('settings.erp_help') }}</p>
+    <div class="grid-3">
+      <label>{{ t('erp.CompanyId') }}<input name="company_id" value="{{ s.company_id if s.company_id is not none else '' }}" inputmode="numeric"></label>
+      <label>{{ t('erp.TypeId') }}<input name="type_id" value="{{ s.type_id if s.type_id is not none else '' }}" inputmode="numeric"></label>
+      <label>{{ t('erp.SalesPersonId') }}<input name="salesperson_id" value="{{ s.salesperson_id if s.salesperson_id is not none else '' }}" inputmode="numeric"></label>
+    </div>
+    <label class="check"><input type="checkbox" name="include_contact_person" {{ 'checked' if s.include_contact_person }}> {{ t('settings.include_contact') }}</label>
+  </section>
+
+  <section class="card" id="payer">
+    <h2 class="card-title">{{ t('settings.payer') }}</h2>
+    <p class="muted small">{{ t('settings.payer_help') }}</p>
+    <label>{{ t('settings.payer_rules') }}
+      <textarea name="payer_rules" rows="3" placeholder="HSM = 12345 = HSM GmbH + Co. KG" class="mono">{{ payer_rules_text }}</textarea></label>
+    <p class="hint">{{ t('settings.payer_rules_format') }}</p>
+    <label>{{ t('settings.own_names') }}
+      <textarea name="own_company_names" rows="2" class="mono" placeholder="{{ t('settings.own_names_placeholder') }}">{{ own_names_text }}</textarea></label>
+    <p class="hint">{{ t('settings.own_names_help') }}</p>
+  </section>
+
+  <section class="card" id="templates">
+    <h2 class="card-title">{{ t('settings.templates') }}</h2>
+    <p class="muted small">{{ t('settings.templates_help') }}</p>
+    <label>{{ t('erp.Title') }}<input name="title_template" value="{{ s.title_template }}" class="mono"></label>
+    <label>{{ t('erp.Description') }}<input name="description_template" value="{{ s.description_template }}" class="mono"></label>
+    <label>{{ t('erp.AdditionalInformation') }}<textarea name="additional_info_template" rows="8" class="mono">{{ s.additional_info_template }}</textarea></label>
+    <label>{{ t('settings.store_prefix') }}<input name="store_code_alt_prefix" value="{{ s.store_code_alt_prefix }}" class="mono short"></label>
+    <p class="hint">{{ t('settings.store_prefix_help') }}</p>
+    <details class="placeholders"><summary>{{ t('settings.placeholders') }}</summary>
+      <p class="mono small">{% for p in placeholders %}<code>{{ '{' ~ p ~ '}' }}</code> {% endfor %}</p>
+    </details>
+  </section>
+
+  <section class="card" id="ai">
+    <h2 class="card-title">{{ t('settings.ai') }}</h2>
+    <p class="muted small">{{ t('settings.ai_help') }}</p>
+    <div class="grid-2">
+      <label>{{ t('settings.ai_provider') }}
+        <select name="llm_provider">
+          <option value="" {{ 'selected' if not s.llm_provider }}>{{ t('settings.ai_from_env', provider=env_provider) }}</option>
+          {% for p in providers %}
+          <option value="{{ p.id }}" {{ 'selected' if s.llm_provider == p.id }} {{ 'disabled' if not p.configured }}>{{ t('provider.' ~ p.id) }}{% if not p.configured %} ({{ t('settings.not_configured') }}){% endif %}</option>
+          {% endfor %}
+        </select></label>
+      <label>{{ t('settings.ai_model') }}<input name="llm_model" value="{{ s.llm_model }}" placeholder="{{ t('settings.ai_model_placeholder') }}" class="mono"></label>
+      <label>{{ t('settings.text_method') }}
+        <select name="text_method">
+          {% for m in ('text', 'layout', 'vision') %}<option value="{{ m }}" {{ 'selected' if s.text_method == m }}>{{ t('method.' ~ m) }}</option>{% endfor %}
+        </select></label>
+      <label>{{ t('settings.prompt_variant') }}
+        <select name="prompt_variant">
+          {% for v in prompt_variants %}<option value="{{ v }}" {{ 'selected' if s.prompt_variant == v }}>{{ t('prompt.' ~ v) }}</option>{% endfor %}
+        </select></label>
+    </div>
+    <p class="hint">{{ t('settings.ai_keys_hint') }}</p>
+  </section>
+
+  <section class="card" id="other">
+    <h2 class="card-title">{{ t('settings.other') }}</h2>
+    <div class="grid-3">
+      <label>{{ t('settings.cutoff') }}<input name="cutoff_time" value="{{ s.cutoff_time }}" class="short" placeholder="15:30"></label>
+      <label>{{ t('settings.retention') }}<input name="retention_days" value="{{ s.retention_days }}" inputmode="numeric" class="short"></label>
+      <label>{{ t('settings.csv_delimiter') }}
+        <select name="csv_delimiter">
+          <option value=";" {{ 'selected' if s.csv_delimiter == ';' }}>; ({{ t('settings.delim_semicolon') }})</option>
+          <option value="," {{ 'selected' if s.csv_delimiter == ',' }}>, ({{ t('settings.delim_comma') }})</option>
+          <option value="&#9;" {{ 'selected' if s.csv_delimiter == '\t' }}>Tab</option>
+        </select></label>
+    </div>
+    <p class="hint">{{ t('settings.retention_help') }}</p>
+  </section>
+
+  <div class="sticky-save">
+    <button class="btn btn-primary" type="submit">{{ t('settings.save') }}</button>
+  </div>
+</form>
+
+<section class="card" id="customers">
+  <h2 class="card-title">{{ t('settings.customers') }} <span class="muted">({{ customer_total }})</span></h2>
+  <p class="muted small">{{ t('settings.customers_help') }}</p>
+  <form method="post" action="/settings/customers" enctype="multipart/form-data" class="row-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <input type="file" name="file" accept=".xlsx,.csv" required>
+    <button class="btn" type="submit">{{ t('settings.customers_upload') }}</button>
+  </form>
+  {% if customer_total %}
+  <form method="get" action="/settings#customers" class="row-form">
+    <input type="search" name="q" value="{{ q }}" placeholder="{{ t('settings.customers_search') }}">
+    <button class="btn btn-small" type="submit">{{ t('filter.apply') }}</button>
+  </form>
+  <div class="table-wrap">
+  <table class="mini">
+    <tr><th>{{ t('col.store') }}</th><th>ID</th><th>{{ t('col.name') }}</th><th>{{ t('col.address') }}</th><th>{{ t('col.payer') }}</th></tr>
+    {% for c in customers %}
+    <tr><td class="code">{{ c.code }}</td><td>{{ c.erp_id }}</td><td>{{ c.name }}</td><td>{{ c.address }}, {{ c.postal_code }} {{ c.city }}</td><td>{{ c.payer_id or '' }}</td></tr>
+    {% endfor %}
+  </table>
+  </div>
+  {% if customer_total > customers|length %}<p class="hint">{{ t('settings.customers_more', shown=customers|length, total=customer_total) }}</p>{% endif %}
+  {% endif %}
+</section>
+
+<section class="card">
+  <h2 class="card-title">{{ t('settings.ai_test') }}</h2>
+  <p class="muted small">{{ t('settings.ai_test_help') }}</p>
+  <form method="post" action="/settings/test-ai" class="inline">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <button class="btn" type="submit">{{ t('settings.ai_test_button') }}</button>
+  </form>
+</section>
+
+<section class="card" id="backup">
+  <h2 class="card-title">{{ t('settings.backup') }}</h2>
+  <p class="muted small">{{ t('settings.backup_help') }}</p>
+  <div class="row-form">
+    <a class="btn" href="/settings/export">{{ t('settings.export') }}</a>
+    <form method="post" action="/settings/import" enctype="multipart/form-data" class="row-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <input type="file" name="file" accept=".json" required>
+      <button class="btn" type="submit">{{ t('settings.import') }}</button>
+    </form>
+    <form method="post" action="/settings/reset-templates" class="inline" data-confirm>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <button class="btn btn-ghost" type="submit">{{ t('settings.reset_templates') }}</button>
+    </form>
+  </div>
+</section>
+</div>
+</div>
+{% endblock %}
