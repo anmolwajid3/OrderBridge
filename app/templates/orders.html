@@ -70,7 +70,7 @@
         <td>{{ o.supplier or '—' }}</td>
         <td class="muted nowrap">{{ fmt_dt(o.uploaded_at, false) }}</td>
         <td class="right nowrap">
-          {% if o.status in ('ready', 'review', 'entered') %}
+          {% if o.status in ('ready', 'review', 'entered') and o.output %}
           <a class="btn btn-small" href="/orders/{{ o.id }}/json" title="JSON">JSON</a>
           <a class="btn btn-small" href="/orders/{{ o.id }}/csv" title="CSV">CSV</a>
           {% endif %}

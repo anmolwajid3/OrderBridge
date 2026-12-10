@@ -290,5 +290,6 @@
   "reason.processing_error": "Käsittelyssä tapahtui virhe: {error}",
   "reason.unknown": "Tarkista tilaus.",
   "detail.page": "Sivu {n}",
-  "detail.no_preview": "Esikatselu ei ole saatavilla. Avaa PDF yllä olevasta napista."
+  "detail.no_preview": "Esikatselu ei ole saatavilla. Avaa PDF yllä olevasta napista.",
+  "detail.no_erp_data": "Tästä tiedostosta ei voitu muodostaa Allteq-työtilausta. Jos se on tilaus, kirjaa se käsin. Jos tiedosto ladattiin vahingossa (esim. liite tai Allteq-tuloste), pääkäyttäjä voi poistaa sen alta kohdasta Historia ja toiminnot."
 }

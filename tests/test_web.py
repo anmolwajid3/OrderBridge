@@ -163,3 +163,23 @@ def test_requires_login():
         r = anon.get("/orders", follow_redirects=False)
         assert r.status_code == 303 and r.headers["location"] == "/login"
         assert anon.get("/api/orders/status", headers={"Accept": "application/json"}).status_code == 401
+
+
+def test_summary_opens_on_tomorrow_after_cutoff():
+    from datetime import datetime
+
+    from app.web.common import TZ
+    from app.web.routes_orders import current_summary_day
+
+    evening = datetime(2026, 12, 10, 23, 53, tzinfo=TZ)
+    morning = datetime(2026, 12, 10, 9, 0, tzinfo=TZ)
+    assert current_summary_day("15:30", evening).isoformat() == "2026-12-11"
+    assert current_summary_day("15:30", morning).isoformat() == "2026-12-10"
+    assert current_summary_day("15:30", datetime(2026, 12, 10, 15, 30, tzinfo=TZ)).isoformat() == "2026-12-11"
+
+
+def test_unknown_document_has_no_downloads(app_client):
+    order_id = upload(app_client, "not_an_order.pdf")["created"][0]
+    page = app_client.get(f"/orders/{order_id}").text
+    assert f"/orders/{order_id}/json" not in page
+    assert 'action="/orders/%d/save"' % order_id not in page

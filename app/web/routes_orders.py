@@ -488,11 +488,26 @@ def summary_window(day: date, cutoff: str | None) -> tuple[datetime, datetime]:
     return to_utc(start_local), to_utc(end_local)
 
 
+def current_summary_day(cutoff: str | None, now: datetime | None = None) -> date:
+    """The summary 'day' an order arriving now belongs to.
+
+    After the cut-off (e.g. 15:30) new orders count toward tomorrow's summary,
+    so the page must open on tomorrow, otherwise evening uploads look missing.
+    """
+    now = now or datetime.now(TZ)
+    try:
+        hh, mm = (int(p) for p in (cutoff or "15:30").replace(".", ":").split(":", 1))
+    except ValueError:
+        hh, mm = 15, 30
+    today = now.date()
+    return today + timedelta(days=1) if (now.hour, now.minute) >= (hh, mm) else today
+
+
 @router.get("/summary")
 def summary_page(request: Request, day: str = "", user: User = Depends(current_user)):
-    selected = _parse_day(day) or datetime.now(TZ).date()
     with SessionLocal() as db:
         settings = get_settings(db, user.workspace_id)
+        selected = _parse_day(day) or current_summary_day(settings.get("cutoff_time"))
         start, end = summary_window(selected, settings.get("cutoff_time"))
         orders = (
             db.query(Order)

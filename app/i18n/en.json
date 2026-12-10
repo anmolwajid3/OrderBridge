@@ -290,5 +290,6 @@
   "reason.processing_error": "An error happened during processing: {error}",
   "reason.unknown": "Check the order.",
   "detail.page": "Page {n}",
-  "detail.no_preview": "Preview not available. Open the PDF with the button above."
+  "detail.no_preview": "Preview not available. Open the PDF with the button above.",
+  "detail.no_erp_data": "No Allteq work order could be made from this file. If it is an order, enter it by hand. If it was uploaded by mistake (e.g. an attachment or an Allteq printout), an admin can delete it under History and actions below."
 }

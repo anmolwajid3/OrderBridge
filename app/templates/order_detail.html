@@ -15,12 +15,12 @@
     </p>
   </div>
   <div class="detail-actions">
-    {% if order.status in ('ready', 'review', 'entered') %}
+    {% if order.status in ('ready', 'review', 'entered') and order.output %}
     <a class="btn" href="/orders/{{ order.id }}/json">{{ t('detail.download_json') }}</a>
     <a class="btn" href="/orders/{{ order.id }}/csv">{{ t('detail.download_csv') }}</a>
     {% endif %}
     <a class="btn" href="/orders/{{ order.id }}/pdf" target="_blank" rel="noopener">{{ t('detail.open_pdf') }}</a>
-    {% if order.status in ('ready', 'review') %}
+    {% if order.status in ('ready', 'review') and order.output %}
     <form method="post" action="/orders/{{ order.id }}/entered" class="inline">
       <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
       <button class="btn btn-primary" type="submit">✓ {{ t('detail.mark_entered') }}</button>
@@ -49,7 +49,9 @@
 </div>
 {% endif %}
 
-{% if placeholders and order.status != 'failed' %}
+{% if not order.output %}
+<div class="note">{{ t('detail.no_erp_data') }}</div>
+{% elif placeholders and order.status != 'failed' %}
 <div class="note">{{ t('detail.placeholder_note') }}{% if user.is_admin %} <a href="/settings">{{ t('nav.settings') }} →</a>{% endif %}</div>
 {% endif %}
 
@@ -63,6 +65,7 @@
   </section>
 
   <section class="fields-pane">
+    {% if order.output %}
     <form method="post" action="/orders/{{ order.id }}/save" class="card erp-form">
       <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
       <h2 class="card-title">{{ t('detail.erp_fields') }}</h2>
@@ -136,6 +139,7 @@
         {% for c in customers %}<option value="{{ c.erp_id }}">{{ c.name }}</option>{% endfor %}
       </datalist>
     </form>
+    {% endif %}
 
     <details class="card" {{ 'open' if order.status in ('review', 'failed') }}>
       <summary class="card-title">{{ t('detail.extracted') }}</summary>
